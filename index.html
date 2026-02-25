@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>daddy-dic </title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Lato:wght@300;400;700&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d0802;font-family:'Lato',sans-serif;color:#e8d5a3;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px 10px 40px}
+h1{font-family:'Playfair Display',serif;font-size:2rem;color:#d4a843;letter-spacing:.1em;text-align:center;margin-bottom:2px}
+.tagline{font-size:.72rem;color:#4a3015;letter-spacing:.14em;text-align:center;margin-bottom:20px;text-transform:uppercase}
+
+/* MODE SCREEN */
+#mode-screen{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:10px}
+.mode-title{font-family:'Playfair Display',serif;font-size:1.1rem;color:#9a7040;letter-spacing:.08em;margin-bottom:4px}
+.mode-cards{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+.mode-card{background:#171008;border:2px solid #3a2810;border-radius:14px;padding:24px 28px;text-align:center;cursor:pointer;transition:border-color .25s,box-shadow .25s,transform .2s;min-width:150px}
+.mode-card:hover{border-color:#d4a843;box-shadow:0 0 22px rgba(212,168,67,.25);transform:translateY(-3px)}
+.mode-card .icon{font-size:2.5rem;margin-bottom:10px}
+.mode-card .mc-title{font-family:'Playfair Display',serif;font-size:1rem;color:#d4a843;margin-bottom:6px}
+.mode-card .mc-desc{font-size:.75rem;color:#6a5030;line-height:1.5}
+.diff-row{display:flex;gap:10px;align-items:center;font-size:.82rem;color:#7a6040}
+.diff-btn{background:#1e1308;border:1px solid #3a2810;color:#7a6040;border-radius:20px;padding:5px 14px;cursor:pointer;font-size:.78rem;transition:all .2s}
+.diff-btn.active{border-color:#d4a843;color:#d4a843;background:#2a1a06}
+
+/* GAME SCREEN */
+#game-screen{display:none;flex-direction:column;align-items:center;width:100%}
+.phase-badge{background:#1e1308;border:1px solid #4a3015;border-radius:20px;padding:4px 16px;font-size:.72rem;letter-spacing:.1em;color:#9a7040;text-transform:uppercase;margin-bottom:10px;transition:all .3s}
+.phase-badge.move-phase{border-color:#6090c0;color:#6090c0}
+.phase-badge.remove-phase{border-color:#e04030;color:#e04030}
+.phase-badge.ai-phase{border-color:#a060d0;color:#a060d0}
+.scoreboard{display:flex;gap:14px;margin-bottom:10px}
+.player-card{background:#171008;border:2px solid #2a1a06;border-radius:12px;padding:10px 14px;text-align:center;min-width:138px;transition:border-color .3s,box-shadow .3s}
+.player-card.active{border-color:#d4a843;box-shadow:0 0 18px rgba(212,168,67,.22)}
+.player-card.removing{border-color:#e04030;box-shadow:0 0 18px rgba(224,64,48,.22)}
+.player-card.moving{border-color:#4090d0;box-shadow:0 0 18px rgba(64,144,208,.22)}
+.player-card.ai-turn{border-color:#9050c0;box-shadow:0 0 18px rgba(144,80,192,.22)}
+.player-name{font-family:'Playfair Display',serif;font-size:.92rem;margin-bottom:3px}
+.p1-name{color:#e8b040}.p2-name{color:#50a8d8}.ai-name{color:#b070e0}
+.stat-row{display:flex;justify-content:space-between;gap:10px;margin-top:5px}
+.stat{text-align:center}
+.stat-val{font-size:1.25rem;font-weight:700}
+.p1v{color:#e8b040}.p2v{color:#50a8d8}.aiv{color:#b070e0}
+.stat-lbl{font-size:.6rem;color:#4a3015;margin-top:1px}
+.coins-row{display:flex;gap:3px;justify-content:center;flex-wrap:wrap;min-height:20px;margin:4px 0 2px}
+.mini-coin{width:14px;height:14px;border-radius:50%;border:1.5px solid rgba(255,255,255,.22)}
+.status-bar{background:#171008;border:1px solid #2a1a06;border-radius:8px;padding:7px 18px;font-size:.84rem;text-align:center;min-width:310px;margin-bottom:10px;min-height:34px;display:flex;align-items:center;justify-content:center;gap:8px}
+.status-bar .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+svg{display:block;filter:drop-shadow(0 6px 28px rgba(212,168,67,.14))}
+
+/* Point styles */
+.pt{fill:#1e1308;stroke:#c4942a;stroke-width:2.5;cursor:pointer;transition:fill .15s}
+.pt.empty-hint{stroke:#508840;stroke-width:2.5}
+.pt.empty-hint:hover{fill:#2a4020}
+.pt.p1{fill:#e8b040;stroke:#fff8d0;stroke-width:2}
+.pt.p2{fill:#50a8d8;stroke:#d0eeff;stroke-width:2}
+.pt.ai{fill:#b070e0;stroke:#ead0ff;stroke-width:2}
+.pt.selected{fill:#ffe060;stroke:#fff;stroke-width:3.5}
+.pt.mill-flash{animation:millpulse .7s infinite alternate}
+.pt.mill-flash.p1,.pt.mill-flash.selected{fill:#ffd020}
+.pt.mill-flash.p2,.pt.mill-flash.ai{fill:#aa60ff}
+.pt.removable{fill:#e03020;stroke:#ffaaaa;stroke-width:2.5;cursor:crosshair;animation:blink .55s infinite alternate}
+.pt.blocked{opacity:.4;cursor:not-allowed}
+.pt.move-dest{stroke:#50e050;stroke-width:3;fill:#253520;animation:glow .8s infinite alternate}
+.pt.ai-last{stroke:#ff80ff;stroke-width:3.5}
+@keyframes glow{from{filter:drop-shadow(0 0 3px #50e050)}to{filter:drop-shadow(0 0 9px #50e050)}}
+@keyframes millpulse{from{opacity:.75}to{opacity:1}}
+@keyframes blink{from{opacity:.45}to{opacity:1}}
+
+.removed-tray{display:flex;gap:16px;margin-top:12px;background:#120d04;border:1px solid #2a1a06;border-radius:10px;padding:9px 18px;font-size:.78rem;color:#6a5030}
+.tray-side{text-align:center}
+.tray-label{font-size:.68rem;margin-bottom:4px;color:#4a3015}
+.tray-coins{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;min-width:72px;min-height:18px}
+.tray-coin{width:13px;height:13px;border-radius:50%;border:1px solid rgba(255,255,255,.18);opacity:.8}
+.removed-count{font-size:1rem;font-weight:700;margin-top:2px}
+.btn-row{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button{font-family:'Lato',sans-serif;background:#1e1308;border:1px solid #c4942a;color:#d4a843;border-radius:6px;padding:7px 18px;font-size:.8rem;cursor:pointer;letter-spacing:.04em;transition:background .2s,color .2s}
+button:hover{background:#c4942a;color:#0d0802}
+button.secondary{border-color:#4a3015;color:#6a5030}
+button.secondary:hover{background:#3a2810;color:#d4a843}
+.rules{margin-top:18px;max-width:480px;width:100%;background:#120d04;border:1px solid #1e1308;border-radius:10px;padding:13px 18px;font-size:.76rem;color:#8a6838;line-height:1.85}
+.rules h3{font-family:'Playfair Display',serif;color:#c4942a;font-size:.9rem;margin-bottom:5px;margin-top:9px}
+.rules h3:first-child{margin-top:0}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.87);align-items:center;justify-content:center;z-index:100}
+.overlay.show{display:flex}
+.win-box{background:#171008;border:2px solid #d4a843;border-radius:14px;padding:32px 46px;text-align:center;max-width:320px}
+.win-box h2{font-family:'Playfair Display',serif;font-size:1.85rem;color:#d4a843;margin-bottom:8px}
+.win-box p{color:#8a7050;margin-bottom:16px;line-height:1.6;white-space:pre-line}
+</style>
+</head>
+<body>
+<h1>DADDY-DIC</h1>
+<div class="tagline">Classic Mill Game</div>
+
+<!-- MODE SELECTION -->
+<div id="mode-screen">
+  <div class="mode-title">Choose Game Mode</div>
+  <div class="mode-cards">
+    <div class="mode-card" onclick="startGame('2p')">
+      <div class="icon">👥</div>
+      <div class="mc-title">Two Players</div>
+      <div class="mc-desc">Play against a friend on the same device</div>
+    </div>
+    <div class="mode-card" onclick="startGame('ai')">
+      <div class="icon">🤖</div>
+      <div class="mc-title">vs Computer</div>
+      <div class="mc-desc">You play 🟡 Yellow — Computer plays 🟣 Purple</div>
+    </div>
+  </div>
+  <div style="margin-top:4px">
+    <div class="diff-row">
+      <span>AI Difficulty:</span>
+      <button class="diff-btn active" id="d-easy" onclick="setDiff('easy')">Easy</button>
+      <button class="diff-btn" id="d-medium" onclick="setDiff('medium')">Medium</button>
+      <button class="diff-btn" id="d-hard" onclick="setDiff('hard')">Hard</button>
+    </div>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game-screen">
+  <div class="phase-badge" id="phase-badge">⬤ Phase 1 — Placement</div>
+  <div class="scoreboard">
+    <div class="player-card active" id="card1">
+      <div class="player-name p1-name" id="name1">🟡 You</div>
+      <div class="coins-row" id="hand1"></div>
+      <div class="stat-row">
+        <div class="stat"><div class="stat-val p1v" id="onboard1">0</div><div class="stat-lbl">on board</div></div>
+        <div class="stat"><div class="stat-val p1v" id="inhand1">11</div><div class="stat-lbl">in hand</div></div>
+        <div class="stat"><div class="stat-val p1v" id="rm1">0</div><div class="stat-lbl">captured</div></div>
+      </div>
+    </div>
+    <div class="player-card" id="card2">
+      <div class="player-name p2-name" id="name2">🔵 Player 2</div>
+      <div class="coins-row" id="hand2"></div>
+      <div class="stat-row">
+        <div class="stat"><div class="stat-val p2v" id="onboard2">0</div><div class="stat-lbl">on board</div></div>
+        <div class="stat"><div class="stat-val p2v" id="inhand2">11</div><div class="stat-lbl">in hand</div></div>
+        <div class="stat"><div class="stat-val p2v" id="rm2">0</div><div class="stat-lbl">captured</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="status-bar">
+    <span class="dot" id="status-dot" style="background:#e8b040"></span>
+    <span id="status-text">Your turn — place a coin</span>
+  </div>
+
+  <svg id="svg" width="420" height="420" viewBox="0 0 420 420">
+    <rect width="420" height="420" fill="#1e1308" rx="14"/>
+    <rect x="30" y="30" width="360" height="360" fill="none" stroke="#c4942a" stroke-width="3"/>
+    <rect x="90" y="90" width="240" height="240" fill="none" stroke="#c4942a" stroke-width="2.5"/>
+    <rect x="150" y="150" width="120" height="120" fill="none" stroke="#c4942a" stroke-width="2"/>
+    <line x1="210" y1="30"  x2="210" y2="150" stroke="#c4942a" stroke-width="2"/>
+    <line x1="210" y1="270" x2="210" y2="390" stroke="#c4942a" stroke-width="2"/>
+    <line x1="30"  y1="210" x2="150" y2="210" stroke="#c4942a" stroke-width="2"/>
+    <line x1="270" y1="210" x2="390" y2="210" stroke="#c4942a" stroke-width="2"/>
+    <text style="font-size:10px;fill:#2e1e08;font-family:Lato,sans-serif" x="36" y="43">Outer</text>
+    <text style="font-size:9px;fill:#2e1e08;font-family:Lato,sans-serif" x="96" y="103">Mid</text>
+    <text style="font-size:8px;fill:#2e1e08;font-family:Lato,sans-serif" x="155" y="162">Inner</text>
+    <g id="pts"></g>
+  </svg>
+
+  <div class="removed-tray">
+    <div class="tray-side">
+      <div class="tray-label" id="tray-label1">🟡 You captured</div>
+      <div class="tray-coins" id="tray1"></div>
+      <div class="removed-count p1v" id="rmcnt1">0</div>
+    </div>
+    <div style="width:1px;background:#2a1a06"></div>
+    <div class="tray-side">
+      <div class="tray-label" id="tray-label2">🟣 CPU captured</div>
+      <div class="tray-coins" id="tray2"></div>
+      <div class="removed-count p2v" id="rmcnt2">0</div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button onclick="goMenu()">← Menu</button>
+    <button onclick="resetGame()">↺ Restart</button>
+    <button class="secondary" onclick="document.getElementById('rules-panel').scrollIntoView({behavior:'smooth'})">📜 Rules</button>
+  </div>
+
+  <div class="rules" id="rules-panel">
+    <h3>⬤ Phase 1 — Placement</h3>
+    Take turns placing one coin on any empty position. Each player has 11 coins. When 3 of your coins form a straight line (a <strong style="color:#d4a843">Mill</strong>), remove one opponent coin. You cannot remove a coin inside an active mill unless no other option exists.
+    <h3>⬤ Phase 2 — Movement</h3>
+    Click your coin to select it, then click a green adjacent empty spot to move along board lines. After moving, if a Mill forms, remove an opponent coin.
+    <h3>🏁 Lose Condition</h3>
+    A player <strong>loses</strong> when reduced to <strong>2 coins</strong> on the board.
+  </div>
+</div>
+
+<!-- Win overlay -->
+<div class="overlay" id="overlay">
+  <div class="win-box">
+    <h2 id="win-title">🏆 You Win!</h2>
+    <p id="win-msg"></p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button onclick="resetGame()">Play Again</button>
+      <button class="secondary" onclick="goMenu()">Menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// BOARD DATA
+// ══════════════════════════════════════════════════════
+const POS=[
+  {id:0,cx:30,cy:30,lbl:'A1'},{id:1,cx:210,cy:30,lbl:'A2'},{id:2,cx:390,cy:30,lbl:'A3'},
+  {id:3,cx:390,cy:210,lbl:'A4'},{id:4,cx:390,cy:390,lbl:'A5'},{id:5,cx:210,cy:390,lbl:'A6'},
+  {id:6,cx:30,cy:390,lbl:'A7'},{id:7,cx:30,cy:210,lbl:'A8'},
+  {id:8,cx:90,cy:90,lbl:'B1'},{id:9,cx:210,cy:90,lbl:'B2'},{id:10,cx:330,cy:90,lbl:'B3'},
+  {id:11,cx:330,cy:210,lbl:'B4'},{id:12,cx:330,cy:330,lbl:'B5'},{id:13,cx:210,cy:330,lbl:'B6'},
+  {id:14,cx:90,cy:330,lbl:'B7'},{id:15,cx:90,cy:210,lbl:'B8'},
+  {id:16,cx:150,cy:150,lbl:'C1'},{id:17,cx:210,cy:150,lbl:'C2'},{id:18,cx:270,cy:150,lbl:'C3'},
+  {id:19,cx:270,cy:210,lbl:'C4'},{id:20,cx:270,cy:270,lbl:'C5'},{id:21,cx:210,cy:270,lbl:'C6'},
+  {id:22,cx:150,cy:270,lbl:'C7'},{id:23,cx:150,cy:210,lbl:'C8'},
+];
+
+const ADJ={
+  0:[1,7],1:[0,2,9],2:[1,3],3:[2,4,11],4:[3,5],5:[4,6,13],6:[5,7],7:[6,0,15],
+  8:[9,15],9:[8,10,17],10:[9,11],11:[10,12,19],12:[11,13],13:[12,14,21],14:[13,15],15:[14,8,23],
+  16:[17,23],17:[16,18,9],18:[17,19],19:[18,20,11],20:[19,21],21:[20,22,13],22:[21,23],23:[22,16,15],
+};
+
+const MILLS=[
+  [0,1,2],[2,3,4],[4,5,6],[6,7,0],
+  [8,9,10],[10,11,12],[12,13,14],[14,15,8],
+  [16,17,18],[18,19,20],[20,21,22],[22,23,16],
+  [1,9,17],[3,11,19],[5,13,21],[7,15,23],
+];
+
+// How many mills each position participates in (positional weight)
+const POS_WEIGHT=[2,3,2,3,2,3,2,3, 2,3,2,3,2,3,2,3, 2,3,2,3,2,3,2,3];
+
+// ══════════════════════════════════════════════════════
+// GAME STATE
+// ══════════════════════════════════════════════════════
+let gameMode='2p', aiDiff='easy';
+let board,hand,placed,removed,turn,phase,selected,gameOver,aiLastMove,aiThinking;
+
+// ══════════════════════════════════════════════════════
+// MENU
+// ══════════════════════════════════════════════════════
+function setDiff(d){
+  aiDiff=d;
+  ['easy','medium','hard'].forEach(x=>document.getElementById('d-'+x).classList.toggle('active',x===d));
+}
+
+function startGame(mode){
+  gameMode=mode;
+  const isAI=mode==='ai';
+  document.getElementById('mode-screen').style.display='none';
+  document.getElementById('game-screen').style.display='flex';
+  document.getElementById('name1').textContent='🟡 You';
+  document.getElementById('name2').textContent=isAI?'🤖 Computer':'🔵 Player 2';
+  document.getElementById('name2').className='player-name '+(isAI?'ai-name':'p2-name');
+  document.getElementById('tray-label1').textContent=isAI?'🟡 You captured':'🟡 P1 captured';
+  document.getElementById('tray-label2').textContent=isAI?'🤖 CPU captured':'🔵 P2 captured';
+  ['onboard2','inhand2','rm2','rmcnt2'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.className=el.className.replace(/\b(p1v|p2v|aiv)\b/g,'').trim()+' '+(isAI?'aiv':'p2v');
+  });
+  resetGame();
+}
+
+function goMenu(){
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('game-screen').style.display='none';
+  document.getElementById('mode-screen').style.display='flex';
+}
+
+function resetGame(){
+  board=new Array(24).fill(0);
+  hand={1:11,2:11}; placed={1:0,2:0}; removed={1:0,2:0};
+  turn=1; phase='place'; selected=-1; gameOver=false; aiThinking=false; aiLastMove=-1;
+  document.getElementById('overlay').classList.remove('show');
+  render(); updateUI();
+}
+
+// ══════════════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════════════
+const isAITurn=()=>gameMode==='ai'&&turn===2;
+
+function render(){
+  const g=document.getElementById('pts');
+  g.innerHTML='';
+  const dests=(phase==='move-dest'&&selected>=0)?ADJ[selected].filter(n=>board[n]===0):[];
+
+  POS.forEach(pos=>{
+    const id=pos.id, owner=board[id];
+    const inMill=owner>0&&isInMillFn(id,owner);
+    const isSel=id===selected, isDest=dests.includes(id);
+    const isAILast=id===aiLastMove&&gameMode==='ai';
+    const blocked=isAITurn()&&!gameOver;
+    const ownerCls=owner===1?'p1':(gameMode==='ai'&&owner===2?'ai':'p2');
+
+    const c=svgEl('circle');
+    c.setAttribute('cx',pos.cx); c.setAttribute('cy',pos.cy);
+    c.setAttribute('r',owner>0?13:(isDest?11:10));
+    c.classList.add('pt');
+
+    if(phase==='place'){
+      if(owner===0){
+        if(!blocked){c.classList.add('empty-hint');c.addEventListener('click',()=>doPlace(id));}
+      } else {
+        c.classList.add(ownerCls);
+        if(inMill)c.classList.add('mill-flash');
+        if(isAILast)c.classList.add('ai-last');
+      }
+    } else if(phase==='move-select'){
+      if(owner===turn&&!blocked){
+        const hasMoves=ADJ[id].some(n=>board[n]===0);
+        c.classList.add(ownerCls);
+        if(hasMoves){c.style.cursor='pointer';c.addEventListener('click',()=>doSelect(id));}
+        else c.classList.add('blocked');
+      } else if(owner>0) c.classList.add(ownerCls);
+      if(owner>0&&inMill)c.classList.add('mill-flash');
+      if(isAILast)c.classList.add('ai-last');
+    } else if(phase==='move-dest'){
+      if(isSel){
+        c.classList.add('selected');
+        if(!blocked)c.addEventListener('click',()=>doDeselect());
+      } else if(isDest&&!blocked){
+        c.classList.add('move-dest');c.addEventListener('click',()=>doMove(id));
+      } else if(owner>0){
+        c.classList.add(ownerCls);
+        if(inMill)c.classList.add('mill-flash');
+        if(owner===turn&&!blocked){
+          if(ADJ[id].some(n=>board[n]===0)){c.style.cursor='pointer';c.addEventListener('click',()=>doSelect(id));}
+        }
+      }
+      if(isAILast)c.classList.add('ai-last');
+    } else if(phase==='remove'){
+      const opp=turn===1?2:1;
+      if(owner===opp){
+        const inOppMill=isInMillFn(id,opp),allIn=allEnemyInMills(opp);
+        if(!inOppMill||allIn){
+          if(!blocked){c.classList.add('removable');c.addEventListener('click',()=>doRemove(id));}
+          else c.classList.add(ownerCls);
+        } else {
+          c.classList.add(ownerCls,'blocked');
+        }
+      } else if(owner>0){
+        c.classList.add(ownerCls);
+        if(inMill)c.classList.add('mill-flash');
+      }
+    }
+    g.appendChild(c);
+
+    const t=svgEl('text');
+    t.setAttribute('x',pos.cx);t.setAttribute('y',pos.cy-18);
+    t.setAttribute('text-anchor','middle');t.setAttribute('font-size','8.5');
+    t.setAttribute('fill','#2e1a08');t.setAttribute('font-family','Lato,sans-serif');
+    t.style.pointerEvents='none';t.textContent=pos.lbl;
+    g.appendChild(t);
+  });
+}
+function svgEl(tag){return document.createElementNS('http://www.w3.org/2000/svg',tag);}
+
+// ══════════════════════════════════════════════════════
+// UI UPDATE
+// ══════════════════════════════════════════════════════
+function updateUI(){
+  const isAI=gameMode==='ai', badge=document.getElementById('phase-badge');
+  if(isAITurn()&&!gameOver){badge.textContent='🤖 Computer thinking…';badge.className='phase-badge ai-phase';}
+  else if(phase==='place'){badge.textContent='⬤ Phase 1 — Placement';badge.className='phase-badge';}
+  else if(phase==='remove'){badge.textContent='❌ Remove an opponent coin!';badge.className='phase-badge remove-phase';}
+  else{badge.textContent='⬤ Phase 2 — Movement';badge.className='phase-badge move-phase';}
+
+  const c1=document.getElementById('card1'),c2=document.getElementById('card2');
+  c1.className='player-card';c2.className='player-card';
+  if(phase==='remove')(turn===1?c1:c2).classList.add('removing');
+  else if(phase==='move-select'||phase==='move-dest'){if(isAITurn())c2.classList.add('ai-turn');else(turn===1?c1:c2).classList.add('moving');}
+  else{if(isAITurn())c2.classList.add('ai-turn');else(turn===1?c1:c2).classList.add('active');}
+
+  document.getElementById('onboard1').textContent=placed[1];
+  document.getElementById('inhand1').textContent=hand[1];
+  document.getElementById('onboard2').textContent=placed[2];
+  document.getElementById('inhand2').textContent=hand[2];
+  document.getElementById('rm1').textContent=removed[1];
+  document.getElementById('rm2').textContent=removed[2];
+
+  const aiColor=isAI?'#b070e0':'#50a8d8';
+  renderHand('hand1',1,'#e8b040');renderHand('hand2',2,aiColor);
+  renderTray('tray1','rmcnt1',removed[1],'#e8b040');renderTray('tray2','rmcnt2',removed[2],aiColor);
+
+  const dot=document.getElementById('status-dot'),stxt=document.getElementById('status-text');
+  dot.style.background=phase==='remove'?'#e04030':(turn===1?'#e8b040':(isAI?'#b070e0':'#50a8d8'));
+  const pn=turn===1?(isAI?'Your':'Player 1 🟡'):(isAI?'Computer 🤖':'Player 2 🔵');
+  if(isAITurn()&&!gameOver)stxt.textContent='🤖 Computer is thinking…';
+  else if(phase==='place')stxt.textContent=`${pn}'s turn — place a coin`;
+  else if(phase==='move-select'){
+    const noMoves=!hasAnyMove(turn);
+    stxt.textContent=noMoves?`⚠️ All ${turn===1?(isAI?'your':'Player 1'):( isAI?'Computer':'Player 2')} coins are blocked — turn skipped!`:`${pn}'s turn — click a coin to move (blocked coins are dimmed)`;
+  }
+  else if(phase==='move-dest')stxt.textContent=`${pn} — click a green spot to move, or pick another coin`;
+  else if(phase==='remove')stxt.textContent=`${pn} formed a MILL! 🎉 Remove an opponent coin`;
+}
+
+function renderHand(elId,p,clr){
+  const el=document.getElementById(elId);el.innerHTML='';
+  for(let i=0;i<hand[p];i++){const d=document.createElement('div');d.className='mini-coin';d.style.background=clr;el.appendChild(d);}
+}
+function renderTray(elId,cntId,count,color){
+  const el=document.getElementById(elId);el.innerHTML='';
+  for(let i=0;i<count;i++){const d=document.createElement('div');d.className='tray-coin';d.style.background=color;el.appendChild(d);}
+  document.getElementById(cntId).textContent=count;
+}
+
+// ══════════════════════════════════════════════════════
+// HUMAN ACTIONS
+// ══════════════════════════════════════════════════════
+function doPlace(id){
+  if(gameOver||phase!=='place'||board[id]!==0||hand[turn]===0||isAITurn())return;
+  board[id]=turn;hand[turn]--;placed[turn]++;
+  if(checkMillAt(id,turn)){phase='remove';render();updateUI();return;}
+  advanceTurn();
+}
+function doSelect(id){
+  if(board[id]!==turn||isAITurn())return;
+  if(!ADJ[id].some(n=>board[n]===0))return;
+  selected=id;phase='move-dest';render();updateUI();
+}
+function doDeselect(){selected=-1;phase='move-select';render();updateUI();}
+function doMove(destId){
+  if(selected<0||board[destId]!==0||!ADJ[selected].includes(destId)||isAITurn())return;
+  board[destId]=turn;board[selected]=0;selected=-1;
+  if(checkMillAt(destId,turn)){phase='remove';render();updateUI();return;}
+  advanceTurnMove();
+}
+function doRemove(id){
+  if(gameOver||phase!=='remove'||isAITurn())return;
+  const opp=turn===1?2:1;
+  if(board[id]!==opp)return;
+  board[id]=0;placed[opp]--;removed[turn]++;
+  // Lose only when reduced to 2 coins AND no coins left in hand
+  if(placed[opp]<=2&&hand[opp]===0){endGame(turn);return;}
+  afterRemove();
+}
+
+// Returns true if a player has ANY movable coin on the board
+function hasAnyMove(player){
+  for(let i=0;i<24;i++){
+    if(board[i]===player && ADJ[i].some(n=>board[n]===0)) return true;
+  }
+  return false;
+}
+
+function advanceTurn(){
+  turn=turn===1?2:1;
+  phase=(hand[1]===0&&hand[2]===0)?'move-select':'place';
+  render();updateUI();
+  if(isAITurn())scheduleAI();
+}
+function advanceTurnMove(){
+  const nextTurn=turn===1?2:1;
+  // Check if next player has any movable coin
+  const nextInMove=hand[1]===0&&hand[2]===0;
+  if(nextInMove && !hasAnyMove(nextTurn)){
+    // All coins blocked — skip their turn with a message, then check again
+    turn=nextTurn;
+    phase='move-select';
+    selected=-1;
+    render();updateUI();
+    // Show skip notification then auto-advance back
+    const skipMsg = nextTurn===1?'⚠️ Your coins are all blocked — turn skipped!':'⚠️ Computer coins all blocked — turn skipped!';
+    document.getElementById('status-text').textContent=skipMsg;
+    setTimeout(()=>{
+      if(!gameOver){
+        // Skip back to previous player
+        turn=turn===1?2:1;
+        phase='move-select';
+        selected=-1;
+        render();updateUI();
+        if(isAITurn())scheduleAI();
+      }
+    },1400);
+    return;
+  }
+  turn=nextTurn;
+  phase='move-select';
+  selected=-1;
+  render();updateUI();
+  if(isAITurn())scheduleAI();
+}
+function afterRemove(){
+  const nextTurn=turn===1?2:1;
+  const nextPhase=(hand[1]===0&&hand[2]===0)?'move-select':'place';
+  // In move phase, check if next player is fully blocked
+  if(nextPhase==='move-select' && !hasAnyMove(nextTurn)){
+    turn=nextTurn;
+    phase='move-select';
+    selected=-1;
+    render();updateUI();
+    const skipMsg=nextTurn===1?'⚠️ Your coins are all blocked — turn skipped!':'⚠️ Computer coins all blocked — turn skipped!';
+    document.getElementById('status-text').textContent=skipMsg;
+    setTimeout(()=>{
+      if(!gameOver){
+        turn=turn===1?2:1;
+        phase='move-select';
+        selected=-1;
+        render();updateUI();
+        if(isAITurn())scheduleAI();
+      }
+    },1400);
+    return;
+  }
+  turn=nextTurn;
+  phase=nextPhase;
+  selected=-1;render();updateUI();
+  if(isAITurn())scheduleAI();
+}
+
+// ══════════════════════════════════════════════════════
+//  AI ENGINE  — priority-based with minimax for hard
+// ══════════════════════════════════════════════════════
+function scheduleAI(){
+  if(gameOver||aiThinking)return;
+  aiThinking=true;
+  const delay=aiDiff==='hard'?800:aiDiff==='medium'?600:900;
+  setTimeout(()=>{aiThinking=false;runAI();},delay);
+}
+
+function runAI(){
+  if(gameOver||turn!==2)return;
+  if(phase==='place')aiPlace();
+  else if(phase==='move-select'||phase==='move-dest')aiMove();
+  else if(phase==='remove')aiRemove();
+}
+
+/* ─────────────── AI PLACE ─────────────── */
+function aiPlace(){
+  const empty=[];
+  for(let i=0;i<24;i++)if(board[i]===0)empty.push(i);
+  let choice=-1;
+
+  if(aiDiff==='easy'){
+    // Easy: ~70% random, 30% block obvious mills
+    if(Math.random()<0.3) choice=findMillMove(2,empty);
+    if(choice<0&&Math.random()<0.3) choice=findMillMove(1,empty);
+    if(choice<0) choice=randFrom(empty);
+  } else if(aiDiff==='medium'){
+    // Medium: complete own mill > block player mill > strategic spot
+    choice=findMillMove(2,empty);
+    if(choice<0) choice=findMillMove(1,empty);
+    if(choice<0) choice=bestPlaceScore(empty);
+  } else {
+    // Hard: full priority + look ahead
+    choice=findMillMove(2,empty);                          // 1. complete my mill
+    if(choice<0) choice=findDoubleMill(2,empty);          // 2. create double-mill threat
+    if(choice<0) choice=findMillMove(1,empty);            // 3. block opponent mill
+    if(choice<0) choice=findDoubleMill(1,empty);          // 4. block opponent double threat
+    if(choice<0) choice=bestPlaceScore(empty);            // 5. strategic scoring
+  }
+
+  if(choice<0) choice=randFrom(empty);
+  board[choice]=2;hand[2]--;placed[2]++;aiLastMove=choice;
+  if(checkMillAt(choice,2)){phase='remove';render();updateUI();scheduleAI();return;}
+  advanceTurn();
+}
+
+/* ─────────────── AI MOVE ─────────────── */
+function aiMove(){
+  const moves=[];
+  for(let i=0;i<24;i++){
+    if(board[i]===2){
+      ADJ[i].forEach(dest=>{if(board[dest]===0)moves.push({from:i,to:dest});});
+    }
+  }
+  // If AI has NO moves at all, its turn is skipped (not a loss — only 2 coins = loss)
+  if(moves.length===0){
+    document.getElementById('status-text').textContent='⚠️ Computer coins all blocked — turn skipped!';
+    setTimeout(()=>{
+      if(!gameOver){
+        turn=1; phase='move-select'; selected=-1;
+        render(); updateUI();
+      }
+    },1200);
+    return;
+  }
+
+  let best=null;
+
+  if(aiDiff==='easy'){
+    // Easy: ~30% smart, 70% random
+    if(Math.random()<0.3) best=findWinMove(moves,2)||findBlockMove(moves);
+    if(!best) best=randFrom(moves);
+  } else if(aiDiff==='medium'){
+    best=findWinMove(moves,2);
+    if(!best) best=findBlockMove(moves);
+    if(!best) best=bestMoveScore(moves);
+  } else {
+    // Hard: minimax depth 3
+    best=minimaxMove(moves);
+    if(!best) best=findWinMove(moves,2)||findBlockMove(moves)||bestMoveScore(moves)||randFrom(moves);
+  }
+
+  if(!best) best=randFrom(moves);
+  board[best.to]=2;board[best.from]=0;aiLastMove=best.to;
+  if(checkMillAt(best.to,2)){phase='remove';render();updateUI();scheduleAI();return;}
+  advanceTurnMove();
+}
+
+/* ─────────────── AI REMOVE ─────────────── */
+function aiRemove(){
+  const opp=1;
+  const candidates=[];
+  for(let i=0;i<24;i++){
+    if(board[i]===opp){
+      const inM=isInMillFn(i,opp);
+      if(!inM||allEnemyInMills(opp)) candidates.push(i);
+    }
+  }
+  if(candidates.length===0){afterRemove();return;}
+
+  let choice=-1;
+  if(aiDiff==='easy'){
+    choice=randFrom(candidates);
+  } else {
+    // Priority: remove coin that is part of a near-mill (2 in line)
+    // Then: remove coin with highest positional weight (most mills it participates in)
+    let best=-1, bestScore=-1;
+    candidates.forEach(id=>{
+      let score=POS_WEIGHT[id];
+      // Bonus: player has 2 in this mill and the candidate is one of them
+      MILLS.forEach(m=>{
+        if(m.includes(id)){
+          const cnt=m.filter(p=>board[p]===opp).length;
+          if(cnt===2) score+=50;  // destroying a near-mill is top priority
+          if(cnt===3) score+=200; // break an active mill
+        }
+      });
+      if(score>bestScore){bestScore=score;best=id;}
+    });
+    choice=best;
+  }
+
+  board[choice]=0;placed[opp]--;removed[2]++;
+  if(placed[opp]<=2&&hand[opp]===0){endGame(2);return;}
+  afterRemove();
+}
+
+/* ─────────────── AI HELPERS ─────────────── */
+
+// Find a position completing a mill for `player`
+function findMillMove(player, empty){
+  for(const m of MILLS){
+    const own=m.filter(p=>board[p]===player).length;
+    const gaps=m.filter(p=>board[p]===0);
+    if(own===2&&gaps.length===1&&(!empty||empty.includes(gaps[0]))){
+      return gaps[0];
+    }
+  }
+  return -1;
+}
+
+// Find a position that creates a double-mill threat (two unfinished mills share this point)
+function findDoubleMill(player, empty){
+  const scores={};
+  empty.forEach(id=>{
+    let cnt=0;
+    MILLS.forEach(m=>{
+      if(m.includes(id)){
+        const own=m.filter(p=>board[p]===player).length;
+        if(own>=1) cnt++;
+      }
+    });
+    if(cnt>=2) scores[id]=(scores[id]||0)+cnt;
+  });
+  let best=-1,bestS=-1;
+  Object.keys(scores).forEach(id=>{if(scores[id]>bestS){bestS=scores[id];best=+id;}});
+  return best;
+}
+
+// Best placement position by scoring
+function bestPlaceScore(empty){
+  let best=-1,bestS=-9999;
+  empty.forEach(id=>{
+    let s=POS_WEIGHT[id]; // base: positional weight
+    MILLS.forEach(m=>{
+      if(m.includes(id)){
+        const myOwn=m.filter(p=>board[p]===2).length;
+        const oppOwn=m.filter(p=>board[p]===1).length;
+        if(oppOwn===0) s+=myOwn*4; // mill still open for us
+        if(myOwn===0) s-=oppOwn*3; // mill open for opponent, slightly penalize
+      }
+    });
+    if(s>bestS){bestS=s;best=id;}
+  });
+  return best;
+}
+
+// Move that immediately makes a mill
+function findWinMove(moves,player){
+  return moves.find(m=>{
+    const tmp=[...board];tmp[m.from]=0;tmp[m.to]=player;
+    return MILLS.some(mill=>mill.every(p=>tmp[p]===player));
+  })||null;
+}
+
+// Move that blocks player from making a mill next turn
+function findBlockMove(moves){
+  // Look for player positions where they have 2 in a mill and the gap is accessible
+  const threats=[];
+  for(const m of MILLS){
+    const own=m.filter(p=>board[p]===1).length;
+    const gaps=m.filter(p=>board[p]===0);
+    if(own===2&&gaps.length===1) threats.push(gaps[0]);
+  }
+  if(threats.length===0) return null;
+  // find a move to one of those threat positions
+  return moves.find(m=>threats.includes(m.to))||null;
+}
+
+// Best move by board scoring
+function bestMoveScore(moves){
+  let best=null,bestS=-9999;
+  moves.forEach(m=>{
+    const tmp=[...board];tmp[m.from]=0;tmp[m.to]=2;
+    const s=evalBoard(tmp,2)-evalBoard(tmp,1);
+    if(s>bestS){bestS=s;best=m;}
+  });
+  return best;
+}
+
+/* ─── MINIMAX (hard mode) ─── */
+function minimaxMove(moves){
+  let best=null, bestScore=-Infinity;
+  moves.forEach(m=>{
+    const tmp=[...board];tmp[m.from]=0;tmp[m.to]=2;
+    // if this move makes a mill, even better — simulate remove of weakest player coin
+    let boardAfter=tmp;
+    if(MILLS.some(mill=>mill.every(p=>tmp[p]===2))){
+      boardAfter=simulateBestRemove([...tmp],1);
+    }
+    const score=minimax(boardAfter,2,false,-Infinity,Infinity);
+    if(score>bestScore){bestScore=score;best=m;}
+  });
+  return best;
+}
+
+function minimax(b,depth,isMax,alpha,beta){
+  const ai=evalBoard(b,2), hu=evalBoard(b,1);
+  if(depth===0) return ai-hu;
+  // count pieces on board
+  const aiPieces=b.filter(x=>x===2).length;
+  const huPieces=b.filter(x=>x===1).length;
+  if(aiPieces<=2) return -10000;
+  if(huPieces<=2) return 10000;
+
+  if(isMax){
+    let maxV=-Infinity;
+    for(let i=0;i<24;i++){
+      if(b[i]===2){
+        ADJ[i].forEach(dest=>{
+          if(b[dest]===0){
+            const nb=[...b];nb[i]=0;nb[dest]=2;
+            let nb2=nb;
+            if(MILLS.some(m=>m.every(p=>nb[p]===2))) nb2=simulateBestRemove([...nb],1);
+            const v=minimax(nb2,depth-1,false,alpha,beta);
+            maxV=Math.max(maxV,v);alpha=Math.max(alpha,v);
+            if(beta<=alpha)return; // prune
+          }
+        });
+      }
+    }
+    return maxV===(-Infinity)?-5000:maxV;
+  } else {
+    let minV=Infinity;
+    for(let i=0;i<24;i++){
+      if(b[i]===1){
+        ADJ[i].forEach(dest=>{
+          if(b[dest]===0){
+            const nb=[...b];nb[i]=0;nb[dest]=1;
+            let nb2=nb;
+            if(MILLS.some(m=>m.every(p=>nb[p]===1))) nb2=simulateBestRemove([...nb],2);
+            const v=minimax(nb2,depth-1,true,alpha,beta);
+            minV=Math.min(minV,v);beta=Math.min(beta,v);
+            if(beta<=alpha)return;
+          }
+        });
+      }
+    }
+    return minV===Infinity?5000:minV;
+  }
+}
+
+// Simulate AI removing the weakest coin of `player` (for minimax simulation)
+function simulateBestRemove(b, player){
+  let best=-1,bestScore=9999;
+  for(let i=0;i<24;i++){
+    if(b[i]===player){
+      const inM=MILLS.some(m=>m.includes(i)&&m.every(p=>b[p]===player));
+      if(inM)continue;
+      let score=POS_WEIGHT[i];
+      MILLS.forEach(m=>{
+        if(m.includes(i)&&m.filter(p=>b[p]===player).length===2) score+=50;
+      });
+      if(score<bestScore){bestScore=score;best=i;}
+    }
+  }
+  if(best<0){
+    for(let i=0;i<24;i++){if(b[i]===player){best=i;break;}}
+  }
+  if(best>=0)b[best]=0;
+  return b;
+}
+
+// Evaluate board strength for a player
+function evalBoard(b, player){
+  let score=0;
+  MILLS.forEach(m=>{
+    const own=m.filter(p=>b[p]===player).length;
+    const opp=m.filter(p=>b[p]===(player===1?2:1)).length;
+    if(opp===0){
+      if(own===3) score+=100;
+      else if(own===2) score+=10;
+      else if(own===1) score+=1;
+    }
+  });
+  // bonus for piece count
+  score+=b.filter(x=>x===player).length*3;
+  return score;
+}
+
+// ══════════════════════════════════════════════════════
+// SHARED LOGIC HELPERS
+// ══════════════════════════════════════════════════════
+function checkMillAt(id,player){
+  return MILLS.some(m=>m.includes(id)&&m.every(p=>board[p]===player));
+}
+function isInMillFn(id,player){
+  return MILLS.some(m=>m.includes(id)&&m.every(p=>board[p]===player));
+}
+function allEnemyInMills(opp){
+  for(let i=0;i<24;i++)if(board[i]===opp&&!isInMillFn(i,opp))return false;
+  return true;
+}
+function randFrom(arr){return arr[Math.floor(Math.random()*arr.length)];}
+
+function endGame(winner){
+  gameOver=true;
+  const loser=winner===1?2:1;
+  const isAI=gameMode==='ai';
+  document.getElementById('win-title').textContent=
+    winner===1?(isAI?'🏆 You Win!':'🏆 Player 1 Wins!'):(isAI?'🤖 Computer Wins!':'🏆 Player 2 Wins!');
+  document.getElementById('win-msg').textContent=
+    `${isAI&&loser===2?'Computer':'Player '+loser} has only ${placed[loser]} coin${placed[loser]!==1?'s':''} left.\n`+
+    `${isAI&&winner===1?'You':'Player '+winner} captured ${removed[winner]} coin${removed[winner]!==1?'s':''}!`;
+  document.getElementById('overlay').classList.add('show');
+  render();updateUI();
+}
+
+resetGame();
+</script>
+</body>
+</html>
